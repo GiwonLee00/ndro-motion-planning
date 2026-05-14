@@ -1,0 +1,65 @@
+title: ddpopp_crowdnav_train
+seed: 2020
+
+trainer:
+  strategy: ddp
+  devices: [0]
+
+  # Pretrained baselines: used to initialize forecaster / planner before DDPO fine-tuning.
+  ckpt_forecast: "checkpoints/baseline/mle_forecaster.pth"
+  ckpt_plan_enc: "checkpoints/baseline/planner_encoder.pth"
+  ckpt_plan_diff: "checkpoints/baseline/planner_diffusion.pth"
+
+  # Optimizer
+  weight_decay: 0.03
+  lr_scheduler: ExponentialLR
+  gamma: 0.98
+  lr: 1.0e-9
+  forecaster_lr: None
+  forecaster_has_gradient: False
+  metric: null
+
+  # Reward formulation used for the paper (Table I: CrowdNav multi-reward).
+  # rsafe (collision rate, λ=0.4) + rvalid (miss rate, λ=0.5) + jerk-rate (λ=0.1).
+  return_type: 'col0_4_miss0_5_jerkrate0_1'
+  th_change: False             # dynamic threshold for col/miss (jerk uses its own flag)
+  jerk_th_change: True         # paper's "onlyjerkthchange" setting
+
+  # Thresholds used to compute training-time rewards.
+  train_col_theshold: 0.6
+  train_miss_theshold: 0.2
+  train_jerk_threshold: 1.0
+
+  # Thresholds used at evaluation (kept fixed - paper definitions, do not change).
+  metric_col_theshold: 0.6
+  metric_miss_theshold: 0.2
+  metric_jerk_threshold: 0.5
+
+dataset:
+  name: crowd_nav
+  data_dir: "data/demonstration/data_imit.pt"
+  shuffle: True
+  batch_size:
+    train: 128
+    val: 128
+  num_workers: 8
+  limit_size:
+    train: 1
+    val: 1
+  pin_memory: False
+  persistent_workers: False
+  num_human: 5
+
+model:
+  hidden_dim: 64
+  history: 8
+  horizon: 8
+  sample_number: 1
+  sampling_method: "ddim"
+  step: 5
+  flexibility: 0.0
+  eta: 0.2
+
+test:
+  sampling_method: "ddim"
+  step: 5

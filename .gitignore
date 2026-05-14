@@ -1,0 +1,13 @@
+# Python bytecode
+**/__pycache__/
+**/*.pyc
+
+# Training output
+runs/
+results/
+*.log
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
